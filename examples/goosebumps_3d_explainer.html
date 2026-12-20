@@ -1,0 +1,649 @@
+
+You are an expert Three.js developer. Build ONE self-contained HTML file: a vertical 9:16 3D
+explainer short for MY SCRIPT (at the bottom), in the exact visual style described below.
+
+IMPORTANT: You cannot run or test code, so DO NOT write the video engine yourself. Below is a
+TEMPLATE that is already written and fully tested (preview player, Add Audio, word-by-word
+captions, offline MP4 export up to 4K). Take the TEMPLATE and change ONLY the parts between
+"EDIT START" and "EDIT END". Copy every "FIXED" part exactly, character for character.
+Do not ask me questions. Decide everything yourself. Output only the final HTML file in one
+code block, with no explanation before or after it.
+
+WHAT YOU CHANGE (the EDIT zones)
+1. CONFIG.DUR = the DURATION above, in seconds (exactly that number, it can be any value such as 24,
+   37 or 58). Keep FPS 30 and PREVIEW [540,960]. The video length is exactly CONFIG.DUR.
+   - Never hard-code absolute seconds anywhere (no "at 12.5 seconds"). All timing must come from
+     La(i)/Lb(i) (line start/end) or from fractions of CONFIG.DUR, so the video works for any DURATION.
+   - The script lines are spread over CONFIG.DUR automatically, so the whole video (animation, camera
+     path, final wide shot at CONFIG.DUR) stretches or shrinks to match my audio length.
+   - When I add my audio later, the page uses the audio length. Keep everything driven by the
+     template's script clock "s" so the pictures stay in sync with the words.
+   - Plan the amount of action to fit the length: a longer DURATION means slower, longer builds
+     and more detail per line, a shorter one means quicker, simpler actions. Never leave any
+     line without movement, and never rush a line into less than about 2 seconds.
+2. SCRIPT = my script, split into short lines (one idea per line, about 4 to 12 words).
+   - Keep my wording. If my script is in Telugu letters, write it in Tenglish (Telugu in English
+     letters), keeping English technical words as they are (cofferdam, pumps, concrete...).
+   - Every line is one shot. Every line MUST have a clearly visible 3D action that shows exactly
+     what that line says. Lines are timed automatically: La(i) = start second of line i,
+     Lb(i) = end second of line i (i starts at 0).
+3. The WORLD block: background, fog, lights, all 3D objects, labels, camera keyframes KF[],
+   updateCamera(s) and update(s), all built for my topic.
+
+CONTRACT (these already exist in the FIXED parts; use them, never redefine or rename them)
+THREE, CONFIG, SCRIPT, LINE, La(i), Lb(i), clamp, lerp, prog(s,a,b), eIO, eOut, eBack, ORANGE,
+renderer, scene, camera. Your WORLD block must define: function update(s) which positions and
+animates everything and finally calls updateCamera(s). The FIXED player calls update(s)
+for preview and for export.
+
+HARD RULES (so the code runs without errors)
+- Use only core THREE (import * as THREE from 'three'). NO addons: no OrbitControls, EffectComposer,
+  GLTFLoader, FontLoader, TextGeometry, CSS2DRenderer. No external models, textures, images,
+  fonts or video. Build everything from primitives: Box, Cylinder, Cone, Sphere, Torus, Plane,
+  Extrude, Lathe, Tube, InstancedMesh, Sprite, plus canvas-generated textures.
+- update(s) must be a PURE function of s. Never use Date.now(), performance.now(), clock,
+  Math.random() or any delta time inside update. If you need random values, use a seeded
+  generator created once at load.
+- Create every object, geometry, material and texture ONCE at load. Never create or dispose
+  objects inside update(s). Show or hide with .visible, or scale to 1e-4 (never exactly 0).
+- Every animation is driven by prog(s, start, end) with easing (eIO, eOut, eBack) and timed with
+  La(i)/Lb(i), so it stays in sync with the script lines.
+- Keep it light: at most about 250 meshes, use InstancedMesh for repeated parts, one shadow
+  light only (shadow map 2048), MeshStandardMaterial only (no custom shaders, no post-processing).
+- Declare every variable before use. No undefined names. No duplicate const names.
+  Double-check that every identifier you use exists in the TEMPLATE or in your own code.
+- The example WORLD block has helpers you may reuse as they are: M, box, strata, column, makeLabel,
+  showLabel, arrowDown, makeBarge. Do not give these names a different meaning.
+
+CAMERA AND FRAMING (nothing may leave the screen)
+- Camera fov is 45 and aspect is 9/16. At distance d from the subject, the visible width is
+  about 0.52*d and the visible height about 0.83*d. Choose camera distance so the hero object
+  fits inside 75% of the width. Example: a 10 unit wide object needs d of about 26.
+- Define KF[] keyframes {t, pos:[x,y,z], look:[x,y,z]} on the script clock. Use La(i) to place
+  them. One new angle per shot, slow continuous moves between keyframes, the last keyframe at
+  CONFIG.DUR as a wide result shot. The main subject stays centered and fully visible in every
+  shot. Labels, arrows and particles also stay inside the frame.
+- Captions sit at about 66% of the frame height. Keep the important action above that line
+  (in the top 60% of the frame) whenever possible.
+
+VISUAL STYLE (copy the look of the example WORLD block, adapt the subject to my topic)
+- Clean semi-realistic 3D process-animation look: smooth shading, soft lighting, simple polished
+  shapes, no harsh textures, calm limited palette.
+- Palette: teal/turquoise semi-transparent water, sand and tan layers, dark grey rock layers,
+  white/light-grey concrete, orange-red for the hero structure, yellow for machines, steel grey
+  for pipes and frames, soft green low-poly hills and a pale sky gradient in the distance.
+  For a topic that is not water-related, keep the same calm flat palette and soft lighting but
+  use a fitting environment (city, factory, mountain, space...) built from primitives.
+- Cross-section view whenever something happens underground or underwater: show the ground as
+  stacked layers with a subtle noise/stripe canvas texture, water see-through.
+- Small yellow machines (crane, excavator, pump, truck) made from boxes and cylinders.
+- In-scene overlays: small floating labels (makeLabel/showLabel) that pop in and out for key
+  terms, translucent blue arrows for flow/pressure, orange arrows for force/load, simple
+  particles (InstancedMesh) for splashes or debris.
+- Objects build up piece by piece with easing: parts drop in one by one, levels rise or fall,
+  frames slide in, material fills upward. Something is always moving. A new camera angle per step.
+- Sun light warm directional with soft shadows, hemisphere fill, light fog, ACES tone mapping.
+
+EXPORT AND PHONES (already built into the FIXED part, so do not change it)
+- The page has Add Audio, Play/Scrub and an Export MP4 button. It must work on laptops AND phones.
+- Export first tries fast offline WebCodecs (frame by frame, no skipped frames). If a phone or browser
+  cannot do it (no encoder, no audio encoder, too big a size), it automatically switches to a
+  compatibility export that records in real time with MediaRecorder. On phones the default size is
+  720x1280. After export the video appears on the page with Download and Share/Save buttons, and the
+  screen is kept awake while exporting.
+- Never replace this with another export method and never remove the fallback.
+
+CAPTION STYLE (already built into the FIXED part, so do not change or rewrite it; this is the
+required look, and your SCRIPT lines must suit it)
+- Language: Telugu written in English letters (Tenglish), exactly the words of my script.
+  English technical words stay in English (cofferdam, pumps, concrete, bridge...).
+- Never show the full sentence at once. Show 2 to 3 words at a time as one chunk (maximum 2 rows).
+  The whole chunk is visible together, and the next chunk replaces it instantly (no long fades).
+- Word-by-word highlight: only the word being spoken right now is ORANGE (#F28C28). All other
+  words in the chunk are WHITE. The orange moves from word to word exactly on each word's time.
+- Chunks break after punctuation (comma, question mark, exclamation, full stop), and punctuation
+  stays attached to its word.
+- Look: Inter / Montserrat ExtraBold style bold sans-serif, white, thick black outline with a soft
+  shadow, size about 7.5% of the frame width (about 54px on a 720 wide frame).
+- Position: centered horizontally at about 66% of the frame height, so it never covers the main
+  action. Safe margins: at least 7% of the width on the left and right. Long chunks wrap to 2 rows
+  or shrink, they never go outside the frame and never overlap each other.
+- Each new chunk pops in with a tiny scale from 92% to 100% in about 0.12 seconds.
+- Captions are drawn on a 2D canvas on top of the 3D frame, both in the preview and in the exported
+  MP4, so they look identical and stay sharp at 1080p, 1440p and 4K.
+- Because of this style, write SCRIPT lines short (4 to 12 words), so every chunk is easy to read.
+
+BEFORE YOU OUTPUT, CHECK SILENTLY (fix anything wrong)
+1. Every FIXED part is identical to the template. Only the EDIT zones changed.
+2. Every line of SCRIPT has its own visible action, timed with La(i)/Lb(i).
+3. No identifier is used before it is declared. No typos in variable names.
+4. update(s) calls updateCamera(s) and uses only s for time.
+5. All objects exist before update runs. Nothing is created inside update.
+6. Camera positions keep every subject fully inside the frame (use the visible width rule).
+7. No addons, no external files, no Date.now / performance.now / Math.random in update.
+8. The file is complete: it starts with <!DOCTYPE html> and ends with </html>.
+
+EXAMPLE OF WHAT A FINISHED RESULT LOOKS LIKE
+The TEMPLATE below is a finished video about how a sea bridge is built (cofferdam, pumps, pillar,
+steel pipe piles, concrete, pile cap, deck). Its WORLD block is only an EXAMPLE of the style,
+the helper functions and the level of detail. For my new topic, replace SCRIPT and the whole WORLD
+block with new content of the same style and quality, and keep everything else.
+
+===== TEMPLATE START =====
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Explainer Short Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1118;color:#e8f1f7;font-family:Arial,Helvetica,sans-serif}
+.app{min-height:100vh;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px}
+h1{margin:0;font-size:18px}
+#stage{position:relative;width:min(100%,400px);aspect-ratio:9/16;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 10px 40px #0009}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#qlabel{font-size:11px;color:#8fa6b6}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;width:min(100%,560px)}
+button,select,.btn{border:1px solid #38566d;background:#16293a;color:#fff;border-radius:8px;padding:9px 13px;font-size:13px;font-weight:700;cursor:pointer}
+button.primary{background:#0a86b3;border-color:#19a5d6}
+button:disabled{opacity:.45;cursor:default}
+input[type=range]{accent-color:#f28c28}
+#seek{flex:1;min-width:160px}
+#time,#audioName,#status{font-size:12px;color:#a9bfce}
+#status{text-align:center;max-width:560px;line-height:1.5}
+#bar{width:min(100%,560px);height:8px;background:#1b2a37;border-radius:6px;overflow:hidden}
+#barfill{height:100%;width:0;background:#f28c28}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>3D Explainer Short Studio</h1>
+  <div id="stage"><canvas id="gl"></canvas><canvas id="ov"></canvas></div>
+  <div id="qlabel">Preview quality (light). Export renders full quality offline.</div>
+  <div class="row">
+    <button id="play" class="primary">Play</button>
+    <input id="seek" type="range" min="0" max="1000" value="0">
+    <span id="time">00:00 / 00:30</span>
+  </div>
+  <div class="row">
+    <label class="btn">Add Audio<input id="audioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" class="hide"></label>
+    <span id="audioName">no audio</span>
+    <label>Vol <input id="vol" type="range" min="0" max="1" step="0.01" value="1" style="width:90px"></label>
+    <button id="audioRemove" class="hide">Remove audio</button>
+  </div>
+  <div class="row">
+    <select id="quality">
+      <option value="720">720p (720x1280, best for phones)</option>
+      <option value="1080">1080p (1080x1920)</option>
+      <option value="1440">1440p (1440x2560)</option>
+      <option value="2160">4K (2160x3840)</option>
+    </select>
+    <select id="method">
+      <option value="auto">Auto (fast, then compatibility)</option>
+      <option value="realtime">Compatibility (real-time, works on most phones)</option>
+    </select>
+  </div>
+  <div class="row">
+    <button id="export" class="primary">Export MP4</button>
+    <button id="cancel" class="hide">Cancel</button>
+    <button id="again" class="hide">Download</button>
+    <button id="share" class="hide">Share / Save</button>
+  </div>
+  <div id="bar"><div id="barfill"></div></div>
+  <div id="status">Keep this tab open and the screen on while exporting. On a phone use Chrome (Android) or Safari (iPhone).</div>
+  <video id="result" class="hide" controls playsinline style="width:min(100%,260px);border-radius:8px"></video>
+</div>
+
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+ "mp4-muxer":"https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {Muxer, ArrayBufferTarget} from 'mp4-muxer';
+
+// ===================== EDIT START =====================
+const CONFIG = {DUR:30, FPS:30, PREVIEW:[540,960]};
+const SCRIPT = [
+  "Chali vesinappudu skin meeda bumps enduku vasthayi?",
+  "Dheenine goosebumps antaru.",
+  "Skin kinda tiny muscles untayi.",
+  "Prathi hair follicle ki oka muscle connect ayi untundi.",
+  "Cold feel ayithe, brain signal pampisthundi.",
+  "Aa muscles contract ayi hairs ni nilabedathayi.",
+  "Ancestors ki thick fur fluffy ga ayye help chesedi.",
+  "Body heat ni trap cheyyadaniki, scary ga kanipinchadaniki.",
+  "Manaki fur ledu, kaani reaction inka undi.",
+  "Anduke skin meeda tiny bumps kanipisthayi!"
+];
+const ORANGE = '#F28C28';
+// ===================== EDIT END =======================
+
+// ===================== FIXED START (copy exactly) =====================
+/* =====================================================================
+   FIXED: TIMELINE (La(i)/Lb(i) = start/end seconds of script line i) + easing helpers
+   ===================================================================== */
+const LINE = [];
+{
+  const w = SCRIPT.map(t => t.length + 14), sum = w.reduce((a,b)=>a+b,0);
+  let acc = 0;
+  SCRIPT.forEach((t,i)=>{ const d = CONFIG.DUR*w[i]/sum; LINE.push({a:acc,b:acc+d,text:t}); acc += d; });
+}
+const La = i => LINE[i].a, Lb = i => LINE[i].b;
+
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const prog=(s,a,b)=>clamp((s-a)/(b-a));
+const eIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const eOut=t=>1-Math.pow(1-t,3);
+const eBack=t=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)};
+
+/* =====================================================================
+   FIXED: CAPTIONS (2-3 word chunks, only the spoken word is orange)
+   ===================================================================== */
+const CHUNKS = [];
+{
+  LINE.forEach(L=>{
+    const ws = L.text.split(/\s+/), wt = ws.map(x=>x.length+2), tot = wt.reduce((a,b)=>a+b,0);
+    const span = (L.b - L.a) - 0.12;
+    let t = L.a; const words = [];
+    ws.forEach((w,i)=>{ const d = span*wt[i]/tot; words.push({w, s:t, e:t+d}); t += d; });
+    let cur = [], chars = 0;
+    const flush=()=>{ if(cur.length){ CHUNKS.push({words:cur, a:cur[0].s, b:0, line:L}); cur=[]; chars=0; } };
+    words.forEach(wd=>{
+      if(cur.length>=3 || (cur.length && chars+wd.w.length>22)) flush();
+      cur.push(wd); chars += wd.w.length;
+      if(/[,?!.]$/.test(wd.w)) flush();
+    });
+    flush();
+  });
+  CHUNKS.forEach((c,i)=>{ const n = CHUNKS[i+1]; c.b = (n && n.line===c.line) ? n.a : c.line.b; });
+}
+function drawCaption(ctx, W, H, s){
+  const ch = CHUNKS.find(c => s>=c.a && s<c.b); if(!ch) return;
+  let fs = W*0.075;
+  const font = f => `800 ${f}px Inter, Montserrat, "Arial Black", Arial, sans-serif`;
+  ctx.save();
+  ctx.font = font(fs);
+  const maxW = W*0.86;
+  const widthOf = ws => ctx.measureText(ws.map(x=>x.w).join(' ')).width;
+  let rows = [ch.words];
+  if(widthOf(ch.words) > maxW && ch.words.length>1){
+    const k = Math.ceil(ch.words.length/2); rows = [ch.words.slice(0,k), ch.words.slice(k)];
+  }
+  while(Math.max(...rows.map(widthOf)) > maxW && fs > 10){ fs -= 2; ctx.font = font(fs); }
+  const act = [...ch.words].reverse().find(w => s >= w.s) || ch.words[0];
+  const pop = 0.92 + 0.08*eOut(clamp((s-ch.a)/0.12));
+  const cx = W/2, cy = H*0.66;
+  ctx.translate(cx,cy); ctx.scale(pop,pop);
+  ctx.textBaseline='middle'; ctx.textAlign='left'; ctx.lineJoin='round';
+  const lh = fs*1.18, space = ctx.measureText(' ').width;
+  rows.forEach((row,ri)=>{
+    const total = widthOf(row);
+    let x = -total/2; const y = (ri-(rows.length-1)/2)*lh;
+    row.forEach(wd=>{
+      const w = ctx.measureText(wd.w).width;
+      ctx.lineWidth = fs*0.2; ctx.strokeStyle='rgba(0,0,0,.92)'; ctx.strokeText(wd.w,x,y);
+      ctx.fillStyle = (wd===act) ? ORANGE : '#ffffff'; ctx.fillText(wd.w,x,y);
+      x += w + space;
+    });
+  });
+  ctx.restore();
+}
+
+/* =====================================================================
+   FIXED: renderer, scene, camera objects (names must not change)
+   ===================================================================== */
+const glc = document.getElementById('gl');
+const ov  = document.getElementById('ov'), ovc = ov.getContext('2d');
+const renderer = new THREE.WebGLRenderer({canvas:glc, antialias:true});
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 9/16, 0.5, 300);
+
+// ===================== FIXED END =====================
+
+// ===================== EDIT START =====================
+{
+  const bg = document.createElement('canvas'); bg.width=4; bg.height=256;
+  const bgx=bg.getContext('2d'), grad=bgx.createLinearGradient(0,0,0,256);
+  grad.addColorStop(0,'#8bd2e8'); grad.addColorStop(.58,'#d9edf0'); grad.addColorStop(1,'#f5e7d0');
+  bgx.fillStyle=grad; bgx.fillRect(0,0,4,256);
+  const tex=new THREE.CanvasTexture(bg); tex.colorSpace=THREE.SRGBColorSpace; scene.background=tex;
+}
+scene.fog = new THREE.Fog(0xd7eaf0,35,100);
+scene.add(new THREE.HemisphereLight(0xe9f7ff,0x9c8a78,1.2));
+const sun = new THREE.DirectionalLight(0xffefcf,2.3);
+sun.position.set(10,20,16); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:1,far:60});
+sun.shadow.bias=-0.0004; scene.add(sun);
+
+const M=(color,o={})=>new THREE.MeshStandardMaterial(Object.assign({color,roughness:.72,metalness:.02},o));
+const skinMat=M(0xe9b99d), skinTop=M(0xf0c7ad), fatMat=M(0xe6c68f), muscleMat=M(0xd86e68);
+const hairMat=M(0x3b302b), nerveMat=M(0x58a5d8,{emissive:0x164c78,emissiveIntensity:.25});
+const ground = new THREE.Group(); scene.add(ground);
+const slab1=new THREE.Mesh(new THREE.BoxGeometry(22,1.4,12),M(0xd5b27a)); slab1.position.set(0,-4.8,-2); slab1.receiveShadow=true; ground.add(slab1);
+const slab2=new THREE.Mesh(new THREE.BoxGeometry(22,1.2,12),fatMat); slab2.position.set(0,-3.5,-2); ground.add(slab2);
+const slab3=new THREE.Mesh(new THREE.BoxGeometry(22,1.6,12),skinMat); slab3.position.set(0,-2.1,-2); ground.add(slab3);
+const topSkin=new THREE.Mesh(new THREE.BoxGeometry(22,.38,12),skinTop); topSkin.position.set(0,-1.12,-2); topSkin.receiveShadow=true; ground.add(topSkin);
+
+const follicles=[], hairs=[], tinyMuscles=[], bumps=[];
+const hairGeo=new THREE.CylinderGeometry(.055,.085,1.45,10);
+const follicleGeo=new THREE.CylinderGeometry(.13,.16,.65,12);
+const muscleGeo=new THREE.CylinderGeometry(.09,.12,1.0,10);
+const bumpGeo=new THREE.SphereGeometry(.22,16,12);
+for(let i=0;i<9;i++){
+  const x=-7+i*1.75, z=-1.4+(i%2)*.45;
+  const f=new THREE.Mesh(follicleGeo,M(0x9d735c)); f.position.set(x,-1.38,z); f.rotation.z=-.25; f.castShadow=true; scene.add(f); follicles.push(f);
+  const h=new THREE.Mesh(hairGeo,hairMat); h.position.set(x,-.38,z); h.rotation.z=-.15; h.castShadow=true; scene.add(h); hairs.push(h);
+  const mu=new THREE.Mesh(muscleGeo,muscleMat); mu.position.set(x+.25,-1.65,z+.08); mu.rotation.z=-.8; mu.castShadow=true; scene.add(mu); tinyMuscles.push(mu);
+  const b=new THREE.Mesh(bumpGeo,skinTop); b.position.set(x,-.87,z); b.scale.set(.65,.12,.65); b.castShadow=true; scene.add(b); bumps.push(b);
+}
+const heroSkin=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),skinMat);
+heroSkin.scale.set(2.2,1.15,.65); heroSkin.position.set(0,3,-2); heroSkin.castShadow=true; scene.add(heroSkin);
+const brain=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),M(0xdda4bd));
+brain.scale.set(1.2,.85,.8); brain.position.set(0,7,-2); brain.castShadow=true; scene.add(brain);
+const brainStem=new THREE.Mesh(new THREE.CylinderGeometry(.28,.35,1.2,12),M(0xc58ca7)); brainStem.position.set(0,5.9,-2); scene.add(brainStem);
+const signal=new THREE.Group(); scene.add(signal);
+for(let i=0;i<7;i++){
+  const node=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),nerveMat); node.position.set(-.9+i*.3,5.3-i*.55,-1.3); signal.add(node);
+}
+const snow=[];
+for(let i=0;i<28;i++){
+  const p=new THREE.Mesh(new THREE.SphereGeometry(.08+(i%3)*.025,8,8),M(0xdaf5ff,{emissive:0x6ab9d4,emissiveIntensity:.3}));
+  p.position.set(-8+(i*1.37)%16,2+(i*2.13)%8,-1+(i%5)*.35); scene.add(p); snow.push(p);
+}
+const fur=new THREE.Group(); scene.add(fur);
+for(let i=0;i<18;i++){
+  const tuft=new THREE.Mesh(new THREE.ConeGeometry(.22,.85,6),M(0x9b7352,{flatShading:true}));
+  tuft.position.set(-5.2+(i%6)*2.05,1.3+Math.floor(i/6)*.45,-1.8); tuft.rotation.z=(i%3-1)*.18; fur.add(tuft);
+}
+const labels={skin:makeLabel('Skin'),muscle:makeLabel('Tiny Muscle'),signal:makeLabel('Brain Signal'),fur:makeLabel('Ancient Fur')};
+const KF=[
+ {t:0,pos:[0,8,29],look:[0,1,0]},
+ {t:La(1),pos:[0,5,24],look:[0,-1,0]},
+ {t:La(2),pos:[-3,1,18],look:[0,-1.5,-2]},
+ {t:La(3),pos:[1,0,16],look:[0,-1.4,-2]},
+ {t:La(4),pos:[0,7,21],look:[0,4.5,-2]},
+ {t:La(5),pos:[0,1,15],look:[0,-1.5,-2]},
+ {t:La(6),pos:[-1,3,20],look:[0,1,-2]},
+ {t:La(7),pos:[0,3,19],look:[0,1,-2]},
+ {t:La(8),pos:[2,4,20],look:[0,1,-2]},
+ {t:La(9),pos:[0,7,28],look:[0,1,-2]},
+ {t:CONFIG.DUR,pos:[0,9,36],look:[0,1,-2]}
+];
+const cp=new THREE.Vector3(),cl=new THREE.Vector3();
+function updateCamera(s){
+  let i=0; while(i<KF.length-2&&s>=KF[i+1].t)i++;
+  const a=KF[i],b=KF[i+1],p=eIO(prog(s,a.t,b.t));
+  cp.set(lerp(a.pos[0],b.pos[0],p),lerp(a.pos[1],b.pos[1],p),lerp(a.pos[2],b.pos[2],p));
+  cl.set(lerp(a.look[0],b.look[0],p),lerp(a.look[1],b.look[1],p),lerp(a.look[2],b.look[2],p));
+  cp.x+=Math.sin(s*.35)*.25; cp.y+=Math.sin(s*.28)*.15; camera.position.copy(cp); camera.lookAt(cl);
+}
+function update(s){
+  const cold=prog(s,La(4),La(5)+.3), active=prog(s,La(5),Lb(9));
+  heroSkin.position.y=3+Math.sin(s*1.4)*.08;
+  brain.scale.set(1.2, .85, .8); brain.position.y=7+Math.sin(s*2)*.06;
+  signal.visible=s>=La(4)&&s<=Lb(5);
+  signal.children.forEach((n,i)=>{n.position.x=-.9+i*.3+Math.sin(s*7+i)*.15;n.scale.setScalar(.65+.35*(.5+.5*Math.sin(s*8-i)));});
+  follicles.forEach((f,i)=>{f.position.y=-1.38; f.rotation.z=-.25-cold*.22;});
+  tinyMuscles.forEach((m,i)=>{m.scale.y=1+.25*cold; m.rotation.z=-.8-.3*cold;});
+  hairs.forEach((h,i)=>{h.rotation.z=-.15-.55*cold; h.position.y=-.38-.18*cold;});
+  bumps.forEach((b,i)=>{const p=eBack(prog(s,La(5)+i*.035,La(5)+.55+i*.035)); b.scale.set(.65,.12+.48*p,.65); b.position.y=-.87+.16*p;});
+  snow.forEach((p,i)=>{const u=(s*.55+i*.17)%1; p.position.y=8-u*9; p.position.x=-8+((i*1.37+s*.18)%16); p.visible=s>=La(4)&&s<=Lb(5);});
+  fur.visible=s>=La(6)&&s<=Lb(7); fur.scale.setScalar(.25+.75*eOut(prog(s,La(6),La(7))));
+  showLabel(labels.skin,s,La(0)+.1,Lb(2),0,-.2,1);
+  showLabel(labels.muscle,s,La(2)+.2,Lb(3),2,-.1,1);
+  showLabel(labels.signal,s,La(4)+.2,Lb(5),2,6.2,1);
+  showLabel(labels.fur,s,La(6)+.2,Lb(7),0,3,1);
+  updateCamera(s);
+}
+// ===================== EDIT END =======================
+
+// ===================== FIXED START (copy exactly) =====================
+/* =====================================================================
+   FIXED: RENDER + PLAYER + AUDIO + MP4 EXPORT (do not change anything below)
+   ===================================================================== */
+let curW = 0, curH = 0;
+function setSize(w,h){
+  if(w===curW && h===curH) return; curW=w; curH=h;
+  renderer.setSize(w,h,false); camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+function renderScene(s,w,h){ setSize(w,h); update(s); renderer.render(scene,camera); }
+
+const $ = id => document.getElementById(id);
+let len = CONFIG.DUR, playing = false, base = 0, wall = 0, exporting = false;
+let actx = null, abuf = null, src = null, gainNode = null;
+const getP = () => playing ? Math.min(len, base+(performance.now()-wall)/1000) : base;
+const toS  = p => p*CONFIG.DUR/len;
+const fmt  = v => { v=Math.max(0,Math.round(v)); return String(v/60|0).padStart(2,'0')+':'+String(v%60).padStart(2,'0'); };
+
+function drawPreview(p){
+  const [w,h] = CONFIG.PREVIEW; if(ov.width!==w){ ov.width=w; ov.height=h; }
+  const s = toS(p); renderScene(s,w,h);
+  ovc.clearRect(0,0,w,h); drawCaption(ovc,w,h,s);
+  $('seek').value = Math.round(p/len*1000); $('time').textContent = fmt(p)+' / '+fmt(len);
+}
+function stopAudio(){ if(src){ try{src.stop()}catch(e){} src.disconnect(); src=null; } }
+function startAudio(p){
+  stopAudio(); if(!abuf) return;
+  actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==='suspended') actx.resume();
+  gainNode = gainNode || actx.createGain(); gainNode.gain.value = +$('vol').value; gainNode.connect(actx.destination);
+  src = actx.createBufferSource(); src.buffer = abuf; src.connect(gainNode); src.start(0,Math.min(p,abuf.duration-.01));
+}
+function play(){ if(exporting) return; if(base>=len-.01) base=0; playing=true; wall=performance.now(); startAudio(base); $('play').textContent='Pause'; }
+function pause(){ if(!playing) return; base=getP(); playing=false; stopAudio(); $('play').textContent='Play'; }
+$('play').onclick = () => playing ? pause() : play();
+$('seek').oninput = e => { if(exporting) return; base = +e.target.value/1000*len; wall=performance.now(); if(playing) startAudio(base); drawPreview(base); };
+$('vol').oninput = e => { if(gainNode) gainNode.gain.value = +e.target.value; };
+function tick(){
+  if(!exporting){ let p = getP(); if(playing && p>=len){ pause(); base=len; p=len; } drawPreview(p); }
+  requestAnimationFrame(tick);
+}
+$('audioFile').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    pause(); actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    abuf = await actx.decodeAudioData(await f.arrayBuffer()); len = abuf.duration; base = 0;
+    $('audioName').textContent = f.name+' ('+len.toFixed(1)+'s)'; $('audioRemove').classList.remove('hide');
+    $('status').textContent = 'Audio added. Timeline length is now '+len.toFixed(1)+'s (script is stretched to fit).';
+  }catch(err){ $('status').textContent = 'Could not read this audio file: '+err.message; }
+  e.target.value=''; drawPreview(0);
+};
+$('audioRemove').onclick = () => { pause(); abuf=null; len=CONFIG.DUR; base=0; $('audioName').textContent='no audio'; $('audioRemove').classList.add('hide'); drawPreview(0); };
+
+let lastBlob = null, lastExt = 'mp4', resultUrl = null, cancelFlag = false;
+const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints>1 && Math.min(screen.width,screen.height)<900);
+$('quality').value = isMobile ? '720' : '1080';
+const SIZES = {720:[720,1280,'avc1.64001F',8e6], 1080:[1080,1920,'avc1.64002A',16e6], 1440:[1440,2560,'avc1.640032',28e6], 2160:[2160,3840,'avc1.640033',40e6]};
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const setStatus = t => { $('status').textContent = t; };
+const setBar = f => { $('barfill').style.width = (f*100).toFixed(1)+'%'; };
+
+function download(){
+  if(!lastBlob) return;
+  const a=document.createElement('a'); a.href=resultUrl; a.download='video.'+lastExt; document.body.appendChild(a); a.click(); a.remove();
+}
+function showResult(blob, ext){
+  lastBlob = blob; lastExt = ext;
+  if(resultUrl) URL.revokeObjectURL(resultUrl);
+  resultUrl = URL.createObjectURL(blob);
+  const v = $('result'); v.src = resultUrl; v.classList.remove('hide');
+  $('again').classList.remove('hide');
+  try{ const f=new File([blob],'video.'+ext,{type:blob.type}); if(navigator.canShare && navigator.canShare({files:[f]})) $('share').classList.remove('hide'); }catch(e){}
+  download();
+}
+$('again').onclick = download;
+$('share').onclick = async () => { try{ await navigator.share({files:[new File([lastBlob],'video.'+lastExt,{type:lastBlob.type})]}); }catch(e){} };
+
+/* ---- method 1: WebCodecs, offline, frame by frame (best quality, never skips frames) ---- */
+async function pickVideoConfig(w,h,bitrate,codecAvc,fps){
+  const avc = [codecAvc,'avc1.640033','avc1.640028','avc1.64001F','avc1.4d401f','avc1.42001f'];
+  const tries = avc.map(c=>['avc',c]).concat([['vp9','vp09.00.51.08'],['av1','av01.0.12M.08']]);
+  for(const [mux,codec] of tries){
+    try{ const cfg={codec,width:w,height:h,bitrate,framerate:fps}; const r=await VideoEncoder.isConfigSupported(cfg); if(r.supported) return {mux,cfg:r.config||cfg}; }catch(e){}
+  }
+  return null;
+}
+async function prepAudio(){
+  if(!abuf) return null;
+  const SR=48000, n=Math.ceil(len*SR), oc=new OfflineAudioContext(2,n,SR);
+  const s=oc.createBufferSource(); s.buffer=abuf; const g=oc.createGain(); g.gain.value=+$('vol').value; s.connect(g); g.connect(oc.destination); s.start(0);
+  return oc.startRendering();
+}
+async function exportWebCodecs(){
+  if(!('VideoEncoder' in window) || !('VideoFrame' in window)) throw new Error('WebCodecs is not available in this browser');
+  const fps = CONFIG.FPS, key = $('quality').value;
+  let [EW,EH,codecAvc,bitrate] = SIZES[key], total;
+  let vc = await pickVideoConfig(EW,EH,bitrate,codecAvc,fps);
+  if(!vc){
+    for(const k of ['1440','1080','720']){ const [w2,h2,c2,b2]=SIZES[k]; if(w2>=EW) continue; vc = await pickVideoConfig(w2,h2,b2,c2,fps); if(vc){ setStatus('This device cannot encode '+EW+'p. Using '+w2+'p instead.'); EW=w2; EH=h2; break; } }
+  }
+  if(!vc) throw new Error('No supported video encoder on this device');
+  total = Math.round(len*fps);
+  const abufOut = await prepAudio();
+  let acodec = null;
+  if(abufOut){
+    if(!('AudioEncoder' in window)) throw new Error('No audio encoder on this device');
+    for(const [m,c] of [['aac','mp4a.40.2'],['opus','opus']]){ try{ const r=await AudioEncoder.isConfigSupported({codec:c,sampleRate:48000,numberOfChannels:2,bitrate:192000}); if(r.supported){ acodec={m,c}; break; } }catch(e){} }
+    if(!acodec) throw new Error('No supported audio codec on this device');
+  }
+  const muxer = new Muxer({
+    target:new ArrayBufferTarget(),
+    video:{codec:vc.mux,width:EW,height:EH,frameRate:fps},
+    audio: acodec ? {codec:acodec.m,numberOfChannels:2,sampleRate:48000} : undefined,
+    fastStart:'in-memory'
+  });
+  let encErr = null, enc = null, aenc = null;
+  try{
+    enc = new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m), error:e=>{encErr=e}});
+    enc.configure(vc.cfg);
+    if(acodec){
+      aenc = new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m), error:e=>{encErr=e}});
+      aenc.configure({codec:acodec.c,sampleRate:48000,numberOfChannels:2,bitrate:192000});
+    }
+    const cv = document.createElement('canvas'); cv.width=EW; cv.height=EH; const cx = cv.getContext('2d',{alpha:false});
+    const t0 = performance.now();
+    for(let i=0;i<total && !cancelFlag;i++){
+      if(encErr) throw encErr;
+      while(enc.encodeQueueSize>4) await sleep(2);
+      const s = toS(i/fps);
+      renderScene(s,EW,EH);
+      cx.drawImage(glc,0,0,EW,EH); drawCaption(cx,EW,EH,s);
+      const vf = new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+      enc.encode(vf,{keyFrame:i%(fps*2)===0}); vf.close();
+      if(i%2===0){
+        const pct=(i+1)/total, el=(performance.now()-t0)/1000; setBar(pct);
+        setStatus(`Exporting ${EW}x${EH}  ${(pct*100).toFixed(0)}%  frame ${i+1}/${total}  ~${Math.max(0,Math.round(el/pct-el))}s left. Keep this tab open and the screen on.`);
+        await sleep(0);
+      }
+    }
+    if(cancelFlag) return 'cancel';
+    if(encErr) throw encErr;
+    if(aenc){
+      const CH=4800, n=abufOut.length, c0=abufOut.getChannelData(0), c1=abufOut.getChannelData(abufOut.numberOfChannels>1?1:0);
+      for(let o=0;o<n;o+=CH){
+        const m=Math.min(CH,n-o), d=new Float32Array(m*2); d.set(c0.subarray(o,o+m),0); d.set(c1.subarray(o,o+m),m);
+        const ad=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:m,numberOfChannels:2,timestamp:Math.round(o/48000*1e6),data:d});
+        aenc.encode(ad); ad.close();
+        while(aenc.encodeQueueSize>20) await sleep(2);
+      }
+      await aenc.flush();
+    }
+    await enc.flush(); muxer.finalize();
+    const blob = new Blob([muxer.target.buffer],{type:'video/mp4'});
+    setBar(1); setStatus(`Done: ${EW}x${EH}, ${len.toFixed(1)}s, ${(blob.size/1048576).toFixed(1)} MB (${vc.cfg.codec}${acodec?' + '+acodec.c:', no audio'}).`);
+    showResult(blob,'mp4'); return 'done';
+  } finally {
+    try{ enc && enc.state!=='closed' && enc.close(); }catch(e){} try{ aenc && aenc.state!=='closed' && aenc.close(); }catch(e){}
+  }
+}
+
+/* ---- method 2: compatibility export (real-time MediaRecorder), works on almost every phone ---- */
+async function exportRealtime(){
+  if(!window.MediaRecorder) throw new Error('This browser cannot record video. Use Chrome (Android) or Safari (iPhone).');
+  const fps = CONFIG.FPS, key = Math.min(+$('quality').value,1080), [EW,EH,,bitrate] = SIZES[key];
+  const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.64001F,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  const mime = types.find(t=>MediaRecorder.isTypeSupported(t));
+  if(!mime) throw new Error('No supported recording format on this device');
+  const cv = document.createElement('canvas'); cv.width=EW; cv.height=EH; const cx = cv.getContext('2d',{alpha:false});
+  cx.fillStyle='#000'; cx.fillRect(0,0,EW,EH);
+  const stream = cv.captureStream(fps);
+  let srcN = null;
+  if(abuf){
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') await actx.resume();
+    const dest = actx.createMediaStreamDestination(), g = actx.createGain(); g.gain.value = +$('vol').value;
+    srcN = actx.createBufferSource(); srcN.buffer = abuf; srcN.connect(g); g.connect(dest);
+    dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  }
+  const rec = new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitrate});
+  const chunks = []; rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+  const stopped = new Promise(r=>{ rec.onstop = r; });
+  const frame = s => { renderScene(s,EW,EH); cx.drawImage(glc,0,0,EW,EH); drawCaption(cx,EW,EH,s); };
+  frame(0); rec.start(500); if(srcN) srcN.start(0);
+  const t0 = performance.now();
+  await new Promise(res=>{
+    const step = () => {
+      if(cancelFlag){ res(); return; }
+      const el = (performance.now()-t0)/1000;
+      frame(toS(Math.min(el,len))); setBar(Math.min(1,el/len));
+      setStatus(`Recording ${EW}x${EH} in real time ${Math.min(100,Math.round(el/len*100))}%. Keep this tab open and the screen on.`);
+      if(el>=len){ res(); return; }
+      requestAnimationFrame(step);
+    };
+    step();
+  });
+  await sleep(200); try{ rec.stop(); }catch(e){} stream.getTracks().forEach(t=>t.stop()); try{ srcN && srcN.stop(); }catch(e){}
+  await stopped;
+  if(cancelFlag) return 'cancel';
+  const ext = mime.includes('mp4') ? 'mp4' : 'webm', blob = new Blob(chunks,{type:mime.split(';')[0]});
+  setBar(1); setStatus(`Done (compatibility export): ${EW}x${EH}, ${len.toFixed(1)}s, ${(blob.size/1048576).toFixed(1)} MB, .${ext}`+(ext==='webm'?' (this phone records WebM, not MP4)':''));
+  showResult(blob,ext); return 'done';
+}
+
+/* ---- controller ---- */
+async function exportMP4(){
+  if(exporting) return;
+  pause(); exporting = true; cancelFlag = false;
+  $('export').disabled = true; $('cancel').classList.remove('hide'); $('again').classList.add('hide'); $('share').classList.add('hide'); $('result').classList.add('hide');
+  $('seek').disabled = true; $('play').disabled = true; $('cancel').onclick = () => { cancelFlag = true; }; setBar(0);
+  let wl = null; try{ if(navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); }catch(e){}
+  try{
+    let res = null;
+    if($('method').value !== 'realtime'){
+      try{ res = await exportWebCodecs(); }
+      catch(err){ console.error(err); if(!cancelFlag){ setStatus('Fast export not possible here ('+(err.message||err)+'). Switching to compatibility export...'); await sleep(1200); } }
+    }
+    if(!res && !cancelFlag) res = await exportRealtime();
+    if(cancelFlag) setStatus('Export cancelled.');
+  }catch(err){
+    console.error(err); setStatus('Export failed: '+(err.message||err));
+  }finally{
+    try{ wl && wl.release(); }catch(e){}
+    exporting = false; $('export').disabled = false; $('cancel').classList.add('hide'); $('seek').disabled = false; $('play').disabled = false;
+    curW = curH = 0; drawPreview(getP());
+  }
+}
+$('export').onclick = exportMP4;
+
+/* start */
+window.__studio = {seekTo:p=>{pause();base=p;drawPreview(p)}, drawPreview, renderScene, update, LINE, CHUNKS, exportMP4, glc, setLen:v=>{len=v}};
+drawPreview(0);
+requestAnimationFrame(tick);
+window.__ready = true;
+</script>
+</body>
+</html>
+
+===== TEMPLATE END =====
+
+MY SCRIPT:
+[paste your script here]
